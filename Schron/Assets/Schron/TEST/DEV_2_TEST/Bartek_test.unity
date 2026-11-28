@@ -162,6 +162,8 @@ MonoBehaviour:
     agility: 1
     currentState: 0
     assignedRoomGridPos: {x: -1, y: -1}
+  resourceType: 0
+  resourceAmount: 10
 --- !u!4 &181760107
 Transform:
   m_ObjectHideFlags: 0
@@ -187,6 +189,8 @@ GameObject:
   m_Component:
   - component: {fileID: 221981075}
   - component: {fileID: 221981074}
+  - component: {fileID: 221981077}
+  - component: {fileID: 221981076}
   m_Layer: 0
   m_Name: Managers
   m_TagString: Untagged
@@ -224,6 +228,36 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &221981076
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 221981073}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ffe3bae05c37cf48b523a97a4fbe6f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Schron.Building.ProductionManager
+  mineScrapChance: 0.3
+  mineScrapPerWorker: 1
+  healPerDay: 20
+  logSummary: 1
+--- !u!114 &221981077
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 221981073}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84c484d30530d344ab3aa5169f4e7d6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Schron.Core.DayManager
+  preparationDays: 60
+  disasterDays: 5
 --- !u!1 &547812176
 GameObject:
   m_ObjectHideFlags: 0
@@ -254,7 +288,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6794663d204a53349a27cec218e551c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Schron.Core.Room
-  Data: {fileID: 11400000, guid: a5347762174b2264dad33f9302978a7b, type: 2}
+  Data: {fileID: 11400000, guid: a054344226c2371468507c43221b3edd, type: 2}
   GridPosition: {x: 1, y: 0}
   Level: 1
   Workers: []
@@ -332,6 +366,51 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &733254605
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 733254607}
+  - component: {fileID: 733254606}
+  m_Layer: 0
+  m_Name: ResourceManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &733254606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 733254605}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1f0fdfbf13ffed4b872e3d98db2ab2e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Schron.Core.ResourceManager
+  startResources: []
+--- !u!4 &733254607
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 733254605}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 1.22353, y: 0.63444, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1359112653
 GameObject:
   m_ObjectHideFlags: 0
@@ -361,7 +440,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92e4238db87d7d24c9b5a7919bedd139, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Schron.Core.TestSceneBootstrap
-  roster: {fileID: 11400000, guid: 638cb0195b41deb42bcfede1438edb09, type: 2}
+  roster: {fileID: 11400000, guid: bd9b27d7b1151be4fa0f9a63adbb0997, type: 2}
 --- !u!4 &1359112655
 Transform:
   m_ObjectHideFlags: 0
@@ -407,7 +486,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6794663d204a53349a27cec218e551c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Schron.Core.Room
-  Data: {fileID: 11400000, guid: 5e9321014cceb7b4b81896223ebb1ddb, type: 2}
+  Data: {fileID: 11400000, guid: 33516df197202c848acc1f7d75217e0b, type: 2}
   GridPosition: {x: 2, y: 0}
   Level: 1
   Workers: []
@@ -726,7 +805,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6794663d204a53349a27cec218e551c8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Schron.Core.Room
-  Data: {fileID: 11400000, guid: 26e310ec9f4f22f43afead6ebf08d757, type: 2}
+  Data: {fileID: 11400000, guid: 3e452273cda23a5418ec0a8040392867, type: 2}
   GridPosition: {x: 0, y: 0}
   Level: 1
   Workers: []
@@ -741,3 +820,4 @@ SceneRoots:
   - {fileID: 1922649551}
   - {fileID: 547812179}
   - {fileID: 1486321413}
+  - {fileID: 733254607}

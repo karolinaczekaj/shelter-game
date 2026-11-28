@@ -69,17 +69,3 @@ MonoBehaviour:
       assignedRoomGridPos: {x: -1, y: -1}
     assignToRoom: 0
     roomGridPos: {x: 0, y: 0}
-  - data:
-      id: res_sam
-      residentName: Sam
-      residentIcon: {fileID: 0}
-      residentPrefab: {fileID: 6590839446556765975, guid: 0d15c0a1676da3b47a26709e7f6bd4c3, type: 3}
-      health: 100
-      morale: 50
-      strength: 0
-      intelligence: 0
-      agility: 0
-      currentState: 0
-      assignedRoomGridPos: {x: -1, y: -1}
-    assignToRoom: 0
-    roomGridPos: {x: 0, y: 0}
