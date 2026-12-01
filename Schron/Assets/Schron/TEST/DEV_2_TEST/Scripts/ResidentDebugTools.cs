@@ -41,7 +41,7 @@ namespace Schron.Core
         private void Dump()
         {
             foreach (ResidentData r in GetAllResidents())
-                Debug.Log($"{r.id} | {r.residentName} | stan: {r.currentState} | pokój: {r.assignedRoomGridPos}");
+                Debug.Log($"{r.id} | {r.residentName} | stan: {r.currentState} | pokój: {r.assignedRoomGridPos} | zdrowie: {r.health} | morale: {r.morale}");
 
             foreach (Room room in Room.AllRooms)
             {
@@ -165,6 +165,24 @@ namespace Schron.Core
         {
             ResidentController c = ResidentManager.Instance.TryAddResident(recruitTemplate);
             Debug.Log(c != null ? $"Recruited {c.Data.residentName}" : "Recruit refused");
+        }
+
+        [Header("Resources (test)")]
+        [SerializeField] private ResourceType resourceType = ResourceType.Food;
+        [SerializeField] private float resourceAmount = 10f;
+
+        [ContextMenu("Set resource")]
+        private void SetResource()
+        {
+            ResourceManager rm = ResourceManager.Instance;
+            if (rm == null)
+            {
+                Debug.LogWarning("No ResourceManager in the scene.");
+                return;
+            }
+
+            rm.Add(resourceType, resourceAmount - rm.Get(resourceType));
+            Debug.Log($"{resourceType} = {rm.Get(resourceType)}");
         }
     }
 }

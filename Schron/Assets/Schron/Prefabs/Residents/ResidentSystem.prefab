@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 4468723249962744187}
   - component: {fileID: 345262716318575026}
   - component: {fileID: 7350097032665346773}
+  - component: {fileID: 8039528006123842221}
   m_Layer: 0
   m_Name: ResidentSystem
   m_TagString: Untagged
@@ -61,3 +62,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Schron.Residents.NewGameInitializer
   startingRoster: {fileID: 11400000, guid: 07c16ba3050d1d943b5ea7759c628258, type: 2}
+--- !u!114 &8039528006123842221
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1041023638560963372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63343a8043c99f344b013e63f24b56d5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Schron.Residents.ResidentNeeds
+  foodPerResident: 1
+  waterPerResident: 1
+  healthLossNoFood: 10
+  healthLossNoWater: 10
+  logSummary: 1

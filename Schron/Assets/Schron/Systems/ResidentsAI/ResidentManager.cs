@@ -133,8 +133,11 @@ namespace Schron.Residents
             // Balance check only: the starting roster is not blocked by beds.
             int beds = ShelterCapacity.GetTotalBeds();
             if (beds > 0 && _residents.Count > beds)
+            {
                 Debug.LogWarning($"Starting roster has {_residents.Count} residents, but there are only {beds} beds.");
+            }
 
+            RefreshShelterMorale();
             return spawned;
         }
 
@@ -152,7 +155,11 @@ namespace Schron.Residents
                 return null;
             }
 
-            return SpawnFromTemplate(template);
+            ResidentController controller = SpawnFromTemplate(template);
+            if (controller != null)
+                RefreshShelterMorale();
+
+            return controller;
         }
 
         public ResidentController Spawn(ResidentData data, Vector3 position, Transform parent = null)
@@ -213,6 +220,35 @@ namespace Schron.Residents
                     unassigned++;
 
             return idleAreaStart + new Vector3(unassigned * idleSpacing, 0f, 0f);
+        }
+
+        // Removes a resident from the game (death). Room.Remove() goes first, so the room list
+        // and the resident's room stay consistent (team rule).
+        public void RemoveResident(ResidentData data)
+        {
+            if (data == null || !_residents.Contains(data))
+                return;
+
+            Room room = Room.GetRoomAt(data.assignedRoomGridPos);
+            if (room != null)
+                room.Remove(data);
+
+            if (_controllers.TryGetValue(data.id, out ResidentController controller))
+            {
+                _controllers.Remove(data.id);
+                if (controller != null)
+                    Destroy(controller.gameObject);
+            }
+
+            _residents.Remove(data);
+            RefreshShelterMorale();
+        }
+
+        // The shelter morale is the average of the residents' morale (ResourceManager does the math).
+        public void RefreshShelterMorale()
+        {
+            if (ResourceManager.Instance != null)
+                ResourceManager.Instance.UpdateShelterMorale(_residents);
         }
     }
 }
