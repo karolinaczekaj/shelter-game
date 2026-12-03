@@ -3,15 +3,21 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
 using Schron.Core;
+using Schron.Building;
+using Schron.Residents;
 
 namespace Schron.UI
 {
+    /// <summary>
+    /// Główny pasek interfejsu (HUD) wyświetlający aktualny dzień, stany zasobów,
+    /// liczbę mieszkańców względem łóżek oraz obsługujący ekran końca gry.
+    /// </summary>
     public class ShelterHUD : MonoBehaviour
     {
         [Header("Dzień i Tura")]
         [SerializeField] private TextMeshProUGUI dayText;
         [SerializeField] private Button nextDayButton;
-        [SerializeField] private int victoryDay = 66; // Po tym dniu wygrana (na razie 66)
+        [SerializeField] private int victoryDay = 66;
 
         [Header("Zasoby Przetrwania")]
         [SerializeField] private TextMeshProUGUI foodText;
@@ -24,8 +30,18 @@ namespace Schron.UI
         [SerializeField] private TextMeshProUGUI oreText;
         [SerializeField] private TextMeshProUGUI componentsText;
 
+        [Header("Populacja i Kwatery")]
+        [SerializeField] private TextMeshProUGUI populationText;
+
+        [Header("Przyciski i panele HUD (do ukrycia na koniec gry)")]
+        [SerializeField] private GameObject openBuildMenuButton;
+        [SerializeField] private GameObject openResidentsPanelButton;
+        [SerializeField] private BuildMenuUI buildMenuUI;
+        [SerializeField] private RoomInfoUI roomInfoUI;
+        [SerializeField] private ResidentsListUI residentsListUI;
+
         [Header("Ostrzeżenia niskich zasobów")]
-        [SerializeField] private float lowResourceThreshold = 20f; // nwm ile zasobów to mało ale na razie uznaje że 20
+        [SerializeField] private float lowResourceThreshold = 20f;
         [SerializeField] private Color normalTextColor = Color.white;
         [SerializeField] private Color warningTextColor = Color.red;
 
@@ -35,16 +51,16 @@ namespace Schron.UI
         [SerializeField] private TextMeshProUGUI gameOverStatsText;
         [SerializeField] private Button restartButton;
 
-        private int currentDay = 1; // aktualny dzień w grze
-        private int successfulExpeditions = 0; // tylko do wyświetlenia czegoś w statystykach na końcu gry
+        private int currentDay = 1;
+        private int successfulExpeditions = 0;
         private bool isGameEnded = false;
 
-        // OnEnable nasłuje zmian w zasobach i dniu, oraz przyciskach nextDay i restart
-        // OnDisable usuwa nasłuchiwanie
         private void OnEnable()
         {
             ShelterActions.OnDayStarted += UpdateDayUI;
             ShelterActions.OnResourceChanged += UpdateResourceUI;
+            ShelterActions.OnRoomBuilt += HandleRoomChanged;
+            ShelterActions.OnRoomUpgraded += HandleRoomUpgraded;
 
             GameEvents.OnGameOver += ShowGameOverScreen;
             GameEvents.OnExpeditionReturned += HandleExpeditionReturned;
@@ -60,6 +76,8 @@ namespace Schron.UI
         {
             ShelterActions.OnDayStarted -= UpdateDayUI;
             ShelterActions.OnResourceChanged -= UpdateResourceUI;
+            ShelterActions.OnRoomBuilt -= HandleRoomChanged;
+            ShelterActions.OnRoomUpgraded -= HandleRoomUpgraded;
 
             GameEvents.OnGameOver -= ShowGameOverScreen;
             GameEvents.OnExpeditionReturned -= HandleExpeditionReturned;
@@ -71,15 +89,14 @@ namespace Schron.UI
                 restartButton.onClick.RemoveListener(RestartScene);
         }
 
-        
         private void Start()
         {
             if (gameOverPanel != null)
                 gameOverPanel.SetActive(false);
 
             UpdateDayUI(currentDay);
+            UpdatePopulationUI();
 
-            // Odswieza pasek na starcie na podstawie ResourceManagera (jesli jest na scenie)
             if (ResourceManager.Instance != null)
             {
                 UpdateResourceUI(ResourceType.Food, ResourceManager.Instance.Get(ResourceType.Food));
@@ -106,6 +123,7 @@ namespace Schron.UI
             }
 
             ShelterActions.DayStarted(currentDay);
+            UpdatePopulationUI();
         }
 
         private void UpdateDayUI(int day)
@@ -113,6 +131,22 @@ namespace Schron.UI
             currentDay = day;
             if (dayText != null)
                 dayText.text = $"Dzień {currentDay}";
+
+            UpdatePopulationUI();
+        }
+
+        private void HandleRoomChanged(RoomDataSO data, Vector2Int pos) => UpdatePopulationUI();
+        private void HandleRoomUpgraded(Vector2Int pos, int level) => UpdatePopulationUI();
+
+        public void UpdatePopulationUI()
+        {
+            if (populationText == null) return;
+
+            int residentsCount = ResidentManager.Instance != null ? ResidentManager.Instance.AllResidents.Count : 0;
+            int totalBeds = ShelterCapacity.GetTotalBeds();
+
+            populationText.text = $"Mieszkańcy: {residentsCount}/{totalBeds}";
+            populationText.color = residentsCount > totalBeds ? warningTextColor : normalTextColor;
         }
 
         private void UpdateResourceUI(ResourceType type, float newValue)
@@ -123,58 +157,29 @@ namespace Schron.UI
             switch (type)
             {
                 case ResourceType.Food:
-                    if (foodText != null)
-                    {
-                        foodText.text = $"Jedzenie: {val}";
-                        foodText.color = survivalColor;
-                    }
+                    if (foodText != null) { foodText.text = $"Jedzenie: {val}"; foodText.color = survivalColor; }
                     break;
                 case ResourceType.Water:
-                    if (waterText != null)
-                    {
-                        waterText.text = $"Woda: {val}";
-                        waterText.color = survivalColor;
-                    }
+                    if (waterText != null) { waterText.text = $"Woda: {val}"; waterText.color = survivalColor; }
                     break;
                 case ResourceType.Energy:
-                    if (energyText != null)
-                    {
-                        energyText.text = $"Energia: {val}";
-                        energyText.color = survivalColor;
-                    }
+                    if (energyText != null) { energyText.text = $"Energia: {val}"; energyText.color = survivalColor; }
                     break;
                 case ResourceType.Morale:
-                    if (moraleText != null)
-                    {
-                        moraleText.text = $"Morale: {val}%";
-                        moraleText.color = survivalColor;
-                    }
+                    if (moraleText != null) { moraleText.text = $"Morale: {val}%"; moraleText.color = survivalColor; }
                     break;
                 case ResourceType.Scrap:
-                    if (scrapText != null)
-                    {
-                        scrapText.text = $"Złom: {val}";
-                        scrapText.color = normalTextColor;
-                    }
+                    if (scrapText != null) { scrapText.text = $"Złom: {val}"; scrapText.color = normalTextColor; }
                     break;
                 case ResourceType.Ore:
-                    if (oreText != null)
-                    {
-                        oreText.text = $"Ruda: {val}";
-                        oreText.color = normalTextColor;
-                    }
+                    if (oreText != null) { oreText.text = $"Ruda: {val}"; oreText.color = normalTextColor; }
                     break;
                 case ResourceType.Components:
-                    if (componentsText != null)
-                    {
-                        componentsText.text = $"Komponenty: {val}";
-                        componentsText.color = normalTextColor;
-                    }
+                    if (componentsText != null) { componentsText.text = $"Komponenty: {val}"; componentsText.color = normalTextColor; }
                     break;
             }
         }
 
-        // po nic na razie
         private void HandleExpeditionReturned(ResidentData resident, bool success)
         {
             if (success)
@@ -185,11 +190,34 @@ namespace Schron.UI
         {
             isGameEnded = true;
 
+            if (BuildManager.Instance != null)
+                BuildManager.Instance.SelectRoom(null);
+
+            // Zamykamy wszystkie otwarte okna, żeby nie przeszkadzały na ekranie końca gry
+            if (buildMenuUI != null)
+                buildMenuUI.CloseShop();
+
+            if (roomInfoUI != null)
+                roomInfoUI.ClosePanel();
+
+            if (residentsListUI != null)
+                residentsListUI.ClosePanel();
+
+            // Ukrywamy przyciski akcji z ekranu
             if (nextDayButton != null)
-                nextDayButton.interactable = false;
+                nextDayButton.gameObject.SetActive(false);
+
+            if (openBuildMenuButton != null)
+                openBuildMenuButton.SetActive(false);
+
+            if (openResidentsPanelButton != null)
+                openResidentsPanelButton.SetActive(false);
 
             if (gameOverPanel != null)
+            {
                 gameOverPanel.SetActive(true);
+                gameOverPanel.transform.SetAsLastSibling();
+            }
 
             if (gameOverTitleText != null)
             {
@@ -211,9 +239,6 @@ namespace Schron.UI
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
-        // ==============================================
-        // Poniżej są metody testowe do testowania.
-        // ==============================================
         [ContextMenu("Test: Niskie zasoby (< 20)")]
         private void TestLowResources()
         {
