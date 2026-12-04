@@ -19,7 +19,12 @@ namespace Schron.UI
         [SerializeField] private ScrollRect scrollRect;
         [SerializeField] private Button openShopButton;
         [SerializeField] private Button closeShopButton;
-        [SerializeField] private GameObject nextDayButton;      // Przycisk Następny dzień do ukrycia
+        [SerializeField] private GameObject nextDayButton;
+        [SerializeField] private GameObject residentsButton; // Przycisk "Mieszkańcy" do ukrycia
+
+        [Header("Powiązane panele (opcjonalne)")]
+        [SerializeField] private RoomInfoUI roomInfoUI;
+        [SerializeField] private ResidentsListUI residentsListUI;
 
         [Header("Przewijanie kółkiem myszy")]
         [SerializeField] private float scrollWheelSpeed = 0.15f;
@@ -38,21 +43,19 @@ namespace Schron.UI
         private void Start()
         {
             GenerateCards();
-            CloseShop(); // Na starcie sklep jest zamknięty
+            CloseShop();
         }
 
         private void Update()
         {
             if (shopPanel == null || !shopPanel.activeSelf) return;
 
-            // Zamykanie sklepu klawiszem Escape
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 CloseShop();
                 return;
             }
 
-            // Przewijanie poziome kółkiem myszy
             if (scrollRect != null && Mouse.current != null)
             {
                 float scrollY = Mouse.current.scroll.ReadValue().y;
@@ -91,14 +94,22 @@ namespace Schron.UI
             if (BuildManager.Instance != null)
                 BuildManager.Instance.SelectRoom(null);
 
+            if (roomInfoUI != null)
+                roomInfoUI.ClosePanel();
+
+            if (residentsListUI != null)
+                residentsListUI.ClosePanel();
+
             shopPanel.SetActive(true);
 
-            // Ukrywa przyciski HUD-u podczas przeglądania sklepu
             if (nextDayButton != null)
                 nextDayButton.SetActive(false);
 
             if (openShopButton != null)
                 openShopButton.gameObject.SetActive(false);
+
+            if (residentsButton != null)
+                residentsButton.SetActive(false);
 
             if (scrollRect != null)
                 scrollRect.horizontalNormalizedPosition = 0f;
@@ -112,12 +123,14 @@ namespace Schron.UI
             if (shopPanel != null)
                 shopPanel.SetActive(false);
 
-            // Przywraca przyciski HUD-u po zamknięciu sklepu
             if (nextDayButton != null)
                 nextDayButton.SetActive(true);
 
             if (openShopButton != null)
                 openShopButton.gameObject.SetActive(true);
+
+            if (residentsButton != null)
+                residentsButton.SetActive(true);
         }
 
         private void HandleRoomChosen(RoomDataSO room)
