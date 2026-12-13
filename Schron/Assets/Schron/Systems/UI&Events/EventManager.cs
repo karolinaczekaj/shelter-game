@@ -24,8 +24,8 @@ namespace Schron.UI
         [Header("Sąsiednie schrony (startowa relacja 0-100)")]
         [SerializeField] private List<string> defaultShelterIds = new List<string>
         {
-            "Schron \"Oaza\"",
-            "Bunkier 14"
+            "Schron \"Skibidi\"",
+            "Bunkier 67"
         };
         [SerializeField] private int startingShelterRelation = 50;
 
