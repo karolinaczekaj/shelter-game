@@ -173,6 +173,12 @@ namespace Schron.UI
         {
             if (selectedRoom == null) return;
 
+            if (EventManager.Instance != null && EventManager.Instance.HasPendingDecision)
+            {
+                GameEvents.Notify("Najpierw podejmij decyzję w bieżącym wydarzeniu!");
+                return;
+            }
+
             if (selectedRoom.TryUpgrade())
                 RefreshUI();
         }
