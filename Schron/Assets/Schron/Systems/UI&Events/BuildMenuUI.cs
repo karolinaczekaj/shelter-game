@@ -20,7 +20,7 @@ namespace Schron.UI
         [SerializeField] private Button openShopButton;
         [SerializeField] private Button closeShopButton;
         [SerializeField] private GameObject nextDayButton;
-        [SerializeField] private GameObject residentsButton; // Przycisk "Mieszkańcy" do ukrycia
+        [SerializeField] private GameObject residentsButton;
 
         [Header("Powiązane panele (opcjonalne)")]
         [SerializeField] private RoomInfoUI roomInfoUI;
@@ -90,6 +90,12 @@ namespace Schron.UI
         public void OpenShop()
         {
             if (shopPanel == null) return;
+
+            if (EventManager.Instance != null && EventManager.Instance.HasPendingDecision)
+            {
+                GameEvents.Notify("Najpierw podejmij decyzję w bieżącym wydarzeniu!");
+                return;
+            }
 
             if (BuildManager.Instance != null)
                 BuildManager.Instance.SelectRoom(null);

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
@@ -8,10 +10,7 @@ using Schron.Residents;
 
 namespace Schron.UI
 {
-    /// <summary>
-    /// Główny pasek interfejsu (HUD) wyświetlający aktualny dzień, stany zasobów,
-    /// liczbę mieszkańców względem łóżek oraz obsługujący ekran końca gry.
-    /// </summary>
+
     public class ShelterHUD : MonoBehaviour
     {
         [Header("Dzień i Tura")]
@@ -32,6 +31,10 @@ namespace Schron.UI
 
         [Header("Populacja i Kwatery")]
         [SerializeField] private TextMeshProUGUI populationText;
+
+        [Header("Parametry zużycia mieszkańców (zgodne z ResidentNeeds)")]
+        [SerializeField] private float foodPerResident = 1f;
+        [SerializeField] private float waterPerResident = 1f;
 
         [Header("Przyciski i panele HUD (do ukrycia na koniec gry)")]
         [SerializeField] private GameObject openBuildMenuButton;
@@ -55,12 +58,16 @@ namespace Schron.UI
         private int successfulExpeditions = 0;
         private bool isGameEnded = false;
 
+        private readonly Dictionary<ResourceType, float> dailyNetChanges = new Dictionary<ResourceType, float>();
+
         private void OnEnable()
         {
             ShelterActions.OnDayStarted += UpdateDayUI;
-            ShelterActions.OnResourceChanged += UpdateResourceUI;
-            ShelterActions.OnRoomBuilt += HandleRoomChanged;
+            ShelterActions.OnResourceChanged += HandleResourceChanged;
+            ShelterActions.OnRoomBuilt += HandleRoomBuilt;
             ShelterActions.OnRoomUpgraded += HandleRoomUpgraded;
+            ShelterActions.OnResidentAssigned += HandleResidentAssigned;
+            ShelterActions.OnResidentStateChanged += HandleResidentStateChanged;
 
             GameEvents.OnGameOver += ShowGameOverScreen;
             GameEvents.OnExpeditionReturned += HandleExpeditionReturned;
@@ -75,9 +82,11 @@ namespace Schron.UI
         private void OnDisable()
         {
             ShelterActions.OnDayStarted -= UpdateDayUI;
-            ShelterActions.OnResourceChanged -= UpdateResourceUI;
-            ShelterActions.OnRoomBuilt -= HandleRoomChanged;
+            ShelterActions.OnResourceChanged -= HandleResourceChanged;
+            ShelterActions.OnRoomBuilt -= HandleRoomBuilt;
             ShelterActions.OnRoomUpgraded -= HandleRoomUpgraded;
+            ShelterActions.OnResidentAssigned -= HandleResidentAssigned;
+            ShelterActions.OnResidentStateChanged -= HandleResidentStateChanged;
 
             GameEvents.OnGameOver -= ShowGameOverScreen;
             GameEvents.OnExpeditionReturned -= HandleExpeditionReturned;
@@ -95,17 +104,27 @@ namespace Schron.UI
                 gameOverPanel.SetActive(false);
 
             UpdateDayUI(currentDay);
-            UpdatePopulationUI();
+            RefreshAllHUD();
+        }
 
-            if (ResourceManager.Instance != null)
+        private void Update()
+        {
+            if (isGameEnded)
+                return;
+
+            var kb = Keyboard.current;
+            if (kb == null)
+                return;
+
+            if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
             {
-                UpdateResourceUI(ResourceType.Food, ResourceManager.Instance.Get(ResourceType.Food));
-                UpdateResourceUI(ResourceType.Water, ResourceManager.Instance.Get(ResourceType.Water));
-                UpdateResourceUI(ResourceType.Energy, ResourceManager.Instance.Get(ResourceType.Energy));
-                UpdateResourceUI(ResourceType.Morale, ResourceManager.Instance.Get(ResourceType.Morale));
-                UpdateResourceUI(ResourceType.Scrap, ResourceManager.Instance.Get(ResourceType.Scrap));
-                UpdateResourceUI(ResourceType.Ore, ResourceManager.Instance.Get(ResourceType.Ore));
-                UpdateResourceUI(ResourceType.Components, ResourceManager.Instance.Get(ResourceType.Components));
+                if (EventManager.Instance != null && EventManager.Instance.HasPendingDecision)
+                    return;
+
+                if (nextDayButton != null && nextDayButton.gameObject.activeInHierarchy && nextDayButton.interactable)
+                {
+                    OnNextDayClicked();
+                }
             }
         }
 
@@ -123,7 +142,7 @@ namespace Schron.UI
             }
 
             ShelterActions.DayStarted(currentDay);
-            UpdatePopulationUI();
+            RefreshAllHUD();
         }
 
         private void UpdateDayUI(int day)
@@ -132,11 +151,131 @@ namespace Schron.UI
             if (dayText != null)
                 dayText.text = $"Dzień {currentDay}";
 
-            UpdatePopulationUI();
+            RefreshAllHUD();
         }
 
-        private void HandleRoomChanged(RoomDataSO data, Vector2Int pos) => UpdatePopulationUI();
-        private void HandleRoomUpgraded(Vector2Int pos, int level) => UpdatePopulationUI();
+        private void HandleResourceChanged(ResourceType type, float newValue) => RefreshAllHUD();
+        private void HandleRoomBuilt(RoomDataSO data, Vector2Int pos) => RefreshAllHUD();
+        private void HandleRoomUpgraded(Vector2Int pos, int level) => RefreshAllHUD();
+        private void HandleResidentAssigned(ResidentData resident, Vector2Int pos) => RefreshAllHUD();
+        private void HandleResidentStateChanged(ResidentData resident, ResidentState state) => RefreshAllHUD();
+
+        public void RefreshAllHUD()
+        {
+            RecalculateDailyBalance();
+            UpdatePopulationUI();
+
+            if (ResourceManager.Instance == null)
+                return;
+
+            UpdateResourceUI(ResourceType.Food, ResourceManager.Instance.Get(ResourceType.Food));
+            UpdateResourceUI(ResourceType.Water, ResourceManager.Instance.Get(ResourceType.Water));
+            UpdateResourceUI(ResourceType.Energy, ResourceManager.Instance.Get(ResourceType.Energy));
+            UpdateResourceUI(ResourceType.Morale, ResourceManager.Instance.Get(ResourceType.Morale));
+            UpdateResourceUI(ResourceType.Scrap, ResourceManager.Instance.Get(ResourceType.Scrap));
+            UpdateResourceUI(ResourceType.Ore, ResourceManager.Instance.Get(ResourceType.Ore));
+            UpdateResourceUI(ResourceType.Components, ResourceManager.Instance.Get(ResourceType.Components));
+        }
+        private void RecalculateDailyBalance()
+        {
+            dailyNetChanges.Clear();
+            foreach (ResourceType t in System.Enum.GetValues(typeof(ResourceType)))
+                dailyNetChanges[t] = 0f;
+
+            var rm = ResourceManager.Instance;
+            if (rm == null)
+                return;
+            foreach (var room in Room.AllRooms)
+            {
+                if (room == null || room.Data == null) continue;
+                if (room.Data.roomType == RoomType.Generator && room.Data.producesResources && room.Workers.Count > 0)
+                {
+                    dailyNetChanges[room.Data.producedResource] += CalculateRoomProduction(room);
+                }
+            }
+
+            float simulatedEnergy = rm.Get(ResourceType.Energy) + dailyNetChanges[ResourceType.Energy];
+
+            Dictionary<ResourceType, float> simulatedStock = new Dictionary<ResourceType, float>();
+            foreach (ResourceType t in System.Enum.GetValues(typeof(ResourceType)))
+                simulatedStock[t] = rm.Get(t) + dailyNetChanges[t];
+
+            foreach (var room in Room.AllRooms)
+            {
+                if (room == null || room.Data == null) continue;
+                if (room.Data.roomType == RoomType.Generator) continue;
+
+                float energyCost = room.Data.energyUpkeepPerDay;
+                if (simulatedEnergy < energyCost)
+                {
+                    continue;
+                }
+
+                simulatedEnergy -= energyCost;
+                dailyNetChanges[ResourceType.Energy] -= energyCost;
+
+                if (room.Data.inputPerDay != null && room.Data.inputPerDay.Count > 0 && room.Workers.Count > 0)
+                {
+                    bool hasInputs = true;
+                    foreach (var input in room.Data.inputPerDay)
+                    {
+                        if (simulatedStock[input.type] < input.amount)
+                        {
+                            hasInputs = false;
+                            break;
+                        }
+                    }
+
+                    if (!hasInputs)
+                        continue;
+
+                    foreach (var input in room.Data.inputPerDay)
+                    {
+                        simulatedStock[input.type] -= input.amount;
+                        dailyNetChanges[input.type] -= input.amount;
+                    }
+                }
+
+                if (room.Data.producesResources && room.Workers.Count > 0)
+                {
+                    float prod = CalculateRoomProduction(room);
+                    dailyNetChanges[room.Data.producedResource] += prod;
+                    simulatedStock[room.Data.producedResource] += prod;
+                }
+            }
+
+            int residentsCount = ResidentManager.Instance != null ? ResidentManager.Instance.AllResidents.Count : 0;
+            dailyNetChanges[ResourceType.Food] -= residentsCount * foodPerResident;
+            dailyNetChanges[ResourceType.Water] -= residentsCount * waterPerResident;
+        }
+
+        private float CalculateRoomProduction(Room room)
+        {
+            float total = 0f;
+            foreach (var worker in room.Workers)
+            {
+                if (worker == null) continue;
+                int stat = worker.GetStat(room.Data.requiredStat);
+                total += room.Data.baseProductionPerWorker * (0.5f + stat / 10f);
+            }
+            return total * (1f + 0.5f * (room.Level - 1));
+        }
+
+        private string FormatDailyDelta(ResourceType type)
+        {
+            if (!dailyNetChanges.TryGetValue(type, out float delta))
+                return "";
+
+            float rounded = Mathf.Round(delta * 10f) / 10f;
+
+            if (rounded > 0.01f)
+                return $"\n<size=85%><color=#55EE66>(+{rounded:0.#}/dzień)</color></size>";
+
+            if (rounded < -0.01f)
+                return $"\n<size=85%><color=#FF5555>({rounded:0.#}/dzień)</color></size>";
+
+            return "\n<size=85%><color=#AAAAAA>(0/dzień)</color></size>";
+        }
 
         public void UpdatePopulationUI()
         {
@@ -153,29 +292,30 @@ namespace Schron.UI
         {
             int val = Mathf.RoundToInt(newValue);
             Color survivalColor = newValue < lowResourceThreshold ? warningTextColor : normalTextColor;
+            string deltaStr = FormatDailyDelta(type);
 
             switch (type)
             {
                 case ResourceType.Food:
-                    if (foodText != null) { foodText.text = $"Jedzenie: {val}"; foodText.color = survivalColor; }
+                    if (foodText != null) { foodText.text = $"Jedzenie: {val}{deltaStr}"; foodText.color = survivalColor; }
                     break;
                 case ResourceType.Water:
-                    if (waterText != null) { waterText.text = $"Woda: {val}"; waterText.color = survivalColor; }
+                    if (waterText != null) { waterText.text = $"Woda: {val}{deltaStr}"; waterText.color = survivalColor; }
                     break;
                 case ResourceType.Energy:
-                    if (energyText != null) { energyText.text = $"Energia: {val}"; energyText.color = survivalColor; }
+                    if (energyText != null) { energyText.text = $"Energia: {val}{deltaStr}"; energyText.color = survivalColor; }
                     break;
                 case ResourceType.Morale:
                     if (moraleText != null) { moraleText.text = $"Morale: {val}%"; moraleText.color = survivalColor; }
                     break;
                 case ResourceType.Scrap:
-                    if (scrapText != null) { scrapText.text = $"Złom: {val}"; scrapText.color = normalTextColor; }
+                    if (scrapText != null) { scrapText.text = $"Złom: {val}{deltaStr}"; scrapText.color = normalTextColor; }
                     break;
                 case ResourceType.Ore:
-                    if (oreText != null) { oreText.text = $"Ruda: {val}"; oreText.color = normalTextColor; }
+                    if (oreText != null) { oreText.text = $"Ruda: {val}{deltaStr}"; oreText.color = normalTextColor; }
                     break;
                 case ResourceType.Components:
-                    if (componentsText != null) { componentsText.text = $"Komponenty: {val}"; componentsText.color = normalTextColor; }
+                    if (componentsText != null) { componentsText.text = $"Komponenty: {val}{deltaStr}"; componentsText.color = normalTextColor; }
                     break;
             }
         }
@@ -193,7 +333,6 @@ namespace Schron.UI
             if (BuildManager.Instance != null)
                 BuildManager.Instance.SelectRoom(null);
 
-            // Zamykamy wszystkie otwarte okna, żeby nie przeszkadzały na ekranie końca gry
             if (buildMenuUI != null)
                 buildMenuUI.CloseShop();
 
@@ -203,7 +342,6 @@ namespace Schron.UI
             if (residentsListUI != null)
                 residentsListUI.ClosePanel();
 
-            // Ukrywamy przyciski akcji z ekranu
             if (nextDayButton != null)
                 nextDayButton.gameObject.SetActive(false);
 

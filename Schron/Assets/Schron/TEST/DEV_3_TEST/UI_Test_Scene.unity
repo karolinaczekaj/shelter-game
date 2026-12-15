@@ -209,6 +209,7 @@ GameObject:
   - component: {fileID: 810357290}
   - component: {fileID: 810357289}
   - component: {fileID: 810357288}
+  - component: {fileID: 810357291}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -266,6 +267,31 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &810357291
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 810357285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1030934a71438c4aa77e17f18fbcb95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Schron.UI.EventManager
+  allEvents:
+  - {fileID: 11400000, guid: 2e20fbe88daaee3488563774aa986e65, type: 2}
+  - {fileID: 11400000, guid: 9871dd8d983483f4180c76e8ca09e3e3, type: 2}
+  - {fileID: 11400000, guid: 8846665eefe8f924683c51c26362ef99, type: 2}
+  - {fileID: 11400000, guid: bdbd7c70bb898cd4dadafb99e7ccb646, type: 2}
+  dailyEventChance: 0.2
+  lowResourceThreshold: 15
+  crisisDailyEventChance: 0.6
+  defaultShelterIds:
+  - Schron "Oaza"
+  - Bunkier 14
+  startingShelterRelation: 0
+  logEvents: 1
 --- !u!1 &997131880
 GameObject:
   m_ObjectHideFlags: 0
@@ -681,7 +707,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4403765362929054754, guid: e60152001d85c1740bee4e8fef5fe4fa, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -0.0007613404
+      value: -0.0006774819
       objectReference: {fileID: 0}
     - target: {fileID: 5624626720997339174, guid: e60152001d85c1740bee4e8fef5fe4fa, type: 3}
       propertyPath: m_AnchorMax.x

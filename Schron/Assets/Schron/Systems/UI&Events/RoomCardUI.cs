@@ -43,7 +43,6 @@ namespace Schron.UI
                 }
                 else
                 {
-                    // Kolor identyczny z tym, jakim BuildManager rysuje pokoje na siatce
                     previewImage.sprite = null;
                     previewImage.color = GetRoomColor(data.roomType);
                 }
