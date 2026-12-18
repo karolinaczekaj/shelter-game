@@ -19,8 +19,6 @@ MonoBehaviour:
   roomPrefab: {fileID: 0}
   size: {x: 2, y: 1}
   buildCost:
-  - type: 5
-    amount: 5
   - type: 3
     amount: 10
   upgradeCost:

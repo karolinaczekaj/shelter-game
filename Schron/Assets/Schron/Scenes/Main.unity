@@ -664,7 +664,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ffe3bae05c37cf48b523a97a4fbe6f0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Schron.Building.ProductionManager
-  mineScrapChance: 0.3
+  mineScrapChance: 0.5
   mineScrapPerWorker: 1
   healPerDay: 20
   logSummary: 1
@@ -771,9 +771,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Schron.Core.ResourceManager
   startResources:
   - type: 3
-    amount: 30
+    amount: 40
   - type: 5
-    amount: 20
+    amount: 10
   - type: 0
     amount: 20
   - type: 1
